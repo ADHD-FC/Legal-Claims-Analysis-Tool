@@ -1,0 +1,1029 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ClaimStrength — Legal Claims Self-Assessment Tool</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Mono:wght@300;400;500&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #0d0f14;
+  --surface: #141720;
+  --surface2: #1c2030;
+  --border: #2a2f3d;
+  --border2: #3a4055;
+  --ink: #e8eaf0;
+  --ink2: #9aa0b4;
+  --ink3: #5a6080;
+  --accent: #4f8ef7;
+  --accent-dim: rgba(79,142,247,0.12);
+  --green: #3ecf8e;
+  --green-dim: rgba(62,207,142,0.1);
+  --amber: #f5a623;
+  --amber-dim: rgba(245,166,35,0.1);
+  --red: #f7546a;
+  --red-dim: rgba(247,84,106,0.1);
+  --purple: #a78bfa;
+  --purple-dim: rgba(167,139,250,0.1);
+  --radius: 10px;
+}
+* { margin:0; padding:0; box-sizing:border-box; }
+html { scroll-behavior: smooth; }
+body { background:var(--bg); color:var(--ink); font-family:'DM Sans', sans-serif; min-height:100vh; line-height:1.5; }
+
+/* GRID TEXTURE */
+body::before {
+  content:''; position:fixed; inset:0; pointer-events:none; z-index:0;
+  background-image: 
+    linear-gradient(rgba(79,142,247,0.03) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(79,142,247,0.03) 1px, transparent 1px);
+  background-size: 40px 40px;
+}
+
+/* HEADER */
+header {
+  position:relative; z-index:10;
+  padding: 48px 48px 36px;
+  border-bottom: 1px solid var(--border);
+  background: linear-gradient(180deg, rgba(79,142,247,0.06) 0%, transparent 100%);
+}
+.header-badge {
+  display: inline-flex; align-items:center; gap:6px;
+  font-family:'DM Mono', monospace; font-size:10px; letter-spacing:.15em;
+  text-transform:uppercase; color:var(--accent); background:var(--accent-dim);
+  border:1px solid rgba(79,142,247,0.25); padding:4px 12px; border-radius:100px;
+  margin-bottom:18px;
+}
+.header-badge::before { content:'◆'; font-size:7px; }
+h1 { font-family:'DM Serif Display', serif; font-size:clamp(32px,5vw,60px); line-height:1.05; margin-bottom:12px; }
+h1 em { font-style:italic; color:var(--accent); }
+.header-desc { font-size:13px; color:var(--ink2); max-width:600px; line-height:1.6; }
+.header-desc strong { color:var(--ink); }
+
+/* DISCLAIMER */
+.disclaimer {
+  margin: 20px 0 0;
+  padding: 12px 16px;
+  background: rgba(247,84,106,0.07);
+  border: 1px solid rgba(247,84,106,0.2);
+  border-radius: var(--radius);
+  font-size:11px; color:var(--ink2); line-height:1.5; max-width:700px;
+}
+.disclaimer strong { color:var(--red); }
+
+/* MAIN LAYOUT */
+.app { 
+  position:relative; z-index:1;
+  padding: 40px 48px 80px; 
+  display:grid; 
+  grid-template-columns: 1fr 340px; 
+  gap: 32px;
+  max-width: 1400px;
+  margin: 0 auto;
+}
+
+/* SECTION TITLES */
+.section-label {
+  font-family:'DM Mono', monospace; font-size:9px; letter-spacing:.25em;
+  text-transform:uppercase; color:var(--ink3); margin-bottom:16px;
+  display:flex; align-items:center; gap:8px;
+}
+.section-label::after { content:''; flex:1; height:1px; background:var(--border); }
+
+/* ─── LEFT COLUMN ─── */
+.left-col { min-width:0; }
+
+/* STATUTE LOOKUP */
+.statute-lookup {
+  background:var(--surface); border:1px solid var(--border);
+  border-radius: var(--radius); padding:24px; margin-bottom:28px;
+}
+.statute-lookup h2 { font-size:15px; font-weight:600; margin-bottom:6px; }
+.statute-lookup p { font-size:12px; color:var(--ink2); margin-bottom:16px; }
+.statute-input-row { display:flex; gap:10px; }
+.statute-input {
+  flex:1; background:var(--bg); border:1px solid var(--border2);
+  border-radius:8px; padding:10px 14px; color:var(--ink);
+  font-family:'DM Mono', monospace; font-size:13px;
+  outline:none; transition:border-color .2s;
+}
+.statute-input:focus { border-color:var(--accent); }
+.statute-input::placeholder { color:var(--ink3); }
+.btn-primary {
+  background:var(--accent); color:#fff; border:none; border-radius:8px;
+  padding:10px 18px; font-size:12px; font-weight:600; cursor:pointer;
+  font-family:'DM Sans', sans-serif; transition:opacity .15s, transform .1s;
+  white-space:nowrap;
+}
+.btn-primary:hover { opacity:.88; }
+.btn-primary:active { transform:scale(.97); }
+.btn-primary:disabled { opacity:.4; cursor:default; }
+
+.criteria-output {
+  margin-top:14px;
+  background:var(--bg); border:1px solid var(--border);
+  border-radius:8px; padding:16px; min-height:60px;
+  font-size:12px; line-height:1.7; color:var(--ink2);
+  display:none;
+}
+.criteria-output.visible { display:block; }
+.criteria-output .crit-loading { color:var(--ink3); font-style:italic; }
+.criteria-item {
+  display:flex; align-items:flex-start; gap:8px; padding:7px 0;
+  border-bottom:1px solid var(--border);
+}
+.criteria-item:last-child { border-bottom:none; }
+.crit-num { 
+  font-family:'DM Mono',monospace; font-size:10px; color:var(--accent);
+  background:var(--accent-dim); padding:2px 6px; border-radius:4px;
+  flex-shrink:0; margin-top:1px;
+}
+.crit-text { font-size:12px; color:var(--ink); line-height:1.5; }
+
+/* CLAIMS LIST */
+.claims-toolbar {
+  display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;
+}
+.btn-add {
+  display:flex; align-items:center; gap:6px;
+  background:var(--green-dim); color:var(--green);
+  border:1px solid rgba(62,207,142,0.25); border-radius:8px;
+  padding:8px 14px; font-size:12px; font-weight:500; cursor:pointer;
+  font-family:'DM Sans', sans-serif; transition:all .15s;
+}
+.btn-add:hover { background:rgba(62,207,142,0.18); }
+
+/* CLAIM CARD */
+.claim-card {
+  background:var(--surface); border:1px solid var(--border);
+  border-radius:var(--radius); margin-bottom:12px;
+  transition:border-color .2s;
+  animation: slideIn .3s ease;
+}
+@keyframes slideIn { from { opacity:0; transform:translateY(-10px); } to { opacity:1; transform:translateY(0); } }
+.claim-card.active { border-color:var(--border2); }
+
+.claim-header {
+  padding:18px 20px;
+  display:grid; grid-template-columns:auto 1fr auto auto;
+  gap:16px; align-items:center;
+  cursor:pointer; user-select:none;
+}
+.claim-header:hover { background:rgba(255,255,255,0.02); border-radius:var(--radius) var(--radius) 0 0; }
+
+.claim-num {
+  font-family:'DM Serif Display',serif; font-size:28px; font-style:italic;
+  color:var(--border2); line-height:1; transition:color .2s; min-width:32px;
+}
+.claim-card.active .claim-num { color:var(--accent); }
+
+.claim-title-area { min-width:0; }
+.claim-name {
+  font-size:14px; font-weight:600; margin-bottom:3px;
+  white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+}
+.claim-statute-tag {
+  font-family:'DM Mono',monospace; font-size:10px; color:var(--ink3);
+}
+
+/* STRENGTH METER */
+.strength-display { display:flex; flex-direction:column; align-items:flex-end; gap:5px; }
+.strength-num {
+  font-family:'DM Serif Display',serif; font-size:22px; font-style:italic;
+}
+.strength-bars { display:flex; gap:3px; }
+.sbar { width:18px; height:3px; background:var(--border2); border-radius:2px; transition:background .3s; }
+
+.btn-remove {
+  background:transparent; border:1px solid var(--border);
+  color:var(--ink3); border-radius:6px; padding:5px 8px;
+  cursor:pointer; font-size:11px; transition:all .15s;
+}
+.btn-remove:hover { border-color:var(--red); color:var(--red); background:var(--red-dim); }
+
+/* EXPANDED BODY */
+.claim-body { display:none; border-top:1px solid var(--border); padding:20px; }
+.claim-card.active .claim-body { display:block; }
+
+.claim-body-grid { display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-bottom:20px; }
+
+.field-group { display:flex; flex-direction:column; gap:6px; }
+.field-label { font-size:10px; letter-spacing:.12em; text-transform:uppercase; color:var(--ink3); font-family:'DM Mono',monospace; }
+.field-input {
+  background:var(--bg); border:1px solid var(--border);
+  border-radius:8px; padding:9px 12px;
+  color:var(--ink); font-size:13px; font-family:'DM Sans',sans-serif;
+  outline:none; width:100%; transition:border-color .2s;
+}
+.field-input:focus { border-color:var(--accent); }
+textarea.field-input { resize:vertical; min-height:70px; line-height:1.5; }
+
+/* EVIDENCE SLIDER */
+.slider-row { display:flex; align-items:center; gap:12px; margin:4px 0; }
+.evidence-slider {
+  -webkit-appearance:none; appearance:none;
+  flex:1; height:4px; border-radius:2px;
+  background:var(--border2); outline:none; cursor:pointer;
+}
+.evidence-slider::-webkit-slider-thumb {
+  -webkit-appearance:none; appearance:none;
+  width:18px; height:18px; border-radius:50%;
+  background:var(--accent); cursor:pointer;
+  border:2px solid var(--bg);
+  box-shadow:0 0 0 2px var(--accent);
+  transition:transform .1s;
+}
+.evidence-slider::-webkit-slider-thumb:hover { transform:scale(1.2); }
+.evidence-slider::-moz-range-thumb {
+  width:18px; height:18px; border-radius:50%;
+  background:var(--accent); cursor:pointer;
+  border:2px solid var(--bg); box-shadow:0 0 0 2px var(--accent);
+}
+.slider-val {
+  font-family:'DM Serif Display',serif; font-size:18px; font-style:italic;
+  min-width:30px; text-align:center;
+}
+
+/* ELEMENTS */
+.elements-section { margin-top:16px; }
+.elements-header { display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; }
+.elements-list { display:flex; flex-direction:column; gap:8px; }
+.element-row {
+  background:var(--bg); border:1px solid var(--border);
+  border-radius:8px; padding:12px 14px;
+  display:grid; grid-template-columns:1fr 1fr auto;
+  gap:10px; align-items:center;
+  animation: slideIn .25s ease;
+}
+.el-input {
+  background:transparent; border:none; border-bottom:1px solid var(--border);
+  color:var(--ink); font-size:12px; font-family:'DM Sans',sans-serif;
+  padding:3px 0; outline:none; width:100%; transition:border-color .2s;
+}
+.el-input:focus { border-color:var(--accent); }
+.el-input::placeholder { color:var(--ink3); }
+.el-mini-slider {
+  -webkit-appearance:none; appearance:none;
+  width:80px; height:3px; border-radius:2px;
+  background:var(--border2); outline:none; cursor:pointer;
+}
+.el-mini-slider::-webkit-slider-thumb {
+  -webkit-appearance:none; width:12px; height:12px; border-radius:50%;
+  background:var(--accent); cursor:pointer;
+  border:2px solid var(--bg);
+}
+.el-mini-slider::-moz-range-thumb {
+  width:12px; height:12px; border-radius:50%;
+  background:var(--accent); cursor:pointer; border:2px solid var(--bg);
+}
+.el-strength-badge {
+  font-family:'DM Mono',monospace; font-size:10px;
+  padding:2px 7px; border-radius:100px; min-width:36px; text-align:center;
+}
+.btn-el-remove {
+  background:transparent; border:none; color:var(--ink3);
+  cursor:pointer; font-size:14px; padding:2px 5px;
+  transition:color .15s;
+}
+.btn-el-remove:hover { color:var(--red); }
+.btn-add-el {
+  background:transparent; color:var(--ink3);
+  border:1px dashed var(--border2); border-radius:6px;
+  padding:6px 12px; font-size:11px; cursor:pointer;
+  font-family:'DM Sans',sans-serif; transition:all .15s;
+  width:100%; text-align:center; margin-top:6px;
+}
+.btn-add-el:hover { color:var(--accent); border-color:var(--accent); }
+
+/* ─── RIGHT COLUMN (SIDEBAR) ─── */
+.right-col { display:flex; flex-direction:column; gap:20px; position:sticky; top:24px; height:fit-content; }
+
+/* SCORE PANEL */
+.score-panel {
+  background:var(--surface); border:1px solid var(--border);
+  border-radius:var(--radius); padding:24px; text-align:center;
+}
+.score-panel-title { font-size:10px; letter-spacing:.2em; text-transform:uppercase; color:var(--ink3); font-family:'DM Mono',monospace; margin-bottom:16px; }
+.big-score {
+  font-family:'DM Serif Display',serif; font-size:72px; font-style:italic;
+  line-height:1; margin-bottom:4px; transition:color .4s;
+}
+.score-label { font-size:12px; color:var(--ink2); margin-bottom:20px; }
+.score-breakdown { display:flex; flex-direction:column; gap:8px; margin-top:16px; }
+.score-row { display:flex; justify-content:space-between; align-items:center; font-size:12px; }
+.score-row-label { color:var(--ink2); }
+.score-row-val { font-weight:600; font-family:'DM Mono',monospace; font-size:11px; }
+.score-bar-wrap { margin-top:12px; }
+.score-bar-track { background:var(--bg); border-radius:100px; height:6px; overflow:hidden; }
+.score-bar-fill { height:100%; border-radius:100px; transition:width .5s cubic-bezier(.4,0,.2,1), background .4s; }
+
+/* DEFENDANTS PANEL */
+.defendants-panel {
+  background:var(--surface); border:1px solid var(--border);
+  border-radius:var(--radius); padding:20px;
+}
+.defendants-panel h3 { font-size:13px; font-weight:600; margin-bottom:4px; }
+.defendants-panel p { font-size:11px; color:var(--ink2); margin-bottom:14px; }
+.defendant-list { display:flex; flex-direction:column; gap:8px; margin-bottom:12px; }
+.defendant-row {
+  background:var(--bg); border:1px solid var(--border);
+  border-radius:8px; padding:10px 12px;
+  display:flex; align-items:center; gap:8px;
+  animation: slideIn .25s ease;
+}
+.def-type-badge {
+  font-size:9px; letter-spacing:.08em; text-transform:uppercase;
+  padding:2px 7px; border-radius:100px; white-space:nowrap; flex-shrink:0;
+}
+.def-type-badge.municipal { background:var(--purple-dim); color:var(--purple); border:1px solid rgba(167,139,250,.2); }
+.def-type-badge.individual { background:var(--amber-dim); color:var(--amber); border:1px solid rgba(245,166,35,.2); }
+.def-input {
+  flex:1; background:transparent; border:none; border-bottom:1px solid var(--border);
+  color:var(--ink); font-size:12px; font-family:'DM Sans',sans-serif;
+  padding:2px 0; outline:none; transition:border-color .2s;
+  min-width:0;
+}
+.def-input:focus { border-color:var(--accent); }
+.def-input::placeholder { color:var(--ink3); }
+.btn-def-remove {
+  background:transparent; border:none; color:var(--ink3);
+  cursor:pointer; font-size:14px; padding:2px;
+  transition:color .15s; flex-shrink:0;
+}
+.btn-def-remove:hover { color:var(--red); }
+.btn-add-def {
+  background:transparent; color:var(--ink3);
+  border:1px dashed var(--border2); border-radius:6px;
+  padding:7px; font-size:11px; cursor:pointer;
+  font-family:'DM Sans',sans-serif; transition:all .15s;
+  width:100%; text-align:center;
+}
+.btn-add-def:hover { color:var(--green); border-color:var(--green); }
+
+/* VERDICT PANEL */
+.verdict-panel {
+  background:var(--surface); border:1px solid var(--border);
+  border-radius:var(--radius); padding:20px;
+}
+.verdict-panel h3 { font-size:13px; font-weight:600; margin-bottom:12px; }
+.verdict-list { display:flex; flex-direction:column; gap:6px; }
+.verdict-item {
+  display:flex; justify-content:space-between; align-items:center;
+  font-size:12px; padding:7px 10px;
+  background:var(--bg); border-radius:6px;
+  border-left:3px solid transparent;
+}
+.verdict-item-name { color:var(--ink2); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:160px; }
+.verdict-strength { font-family:'DM Mono',monospace; font-size:11px; font-weight:500; }
+
+/* EXPORT */
+.export-panel {
+  background:var(--surface); border:1px solid var(--border);
+  border-radius:var(--radius); padding:20px;
+}
+.export-panel h3 { font-size:13px; font-weight:600; margin-bottom:8px; }
+.export-panel p { font-size:11px; color:var(--ink2); margin-bottom:12px; }
+.btn-export {
+  width:100%; background:var(--surface2); border:1px solid var(--border2);
+  color:var(--ink); border-radius:8px; padding:10px;
+  font-size:12px; font-weight:500; cursor:pointer;
+  font-family:'DM Sans',sans-serif; transition:all .15s;
+  margin-bottom:6px; display:block; text-align:center;
+}
+.btn-export:hover { border-color:var(--accent); color:var(--accent); }
+
+/* STRENGTH COLORS */
+.str-1 { color: var(--red); }
+.str-2 { color: #f77c54; }
+.str-3 { color: var(--amber); }
+.str-4 { color: #a3e63a; }
+.str-5 { color: var(--green); }
+
+/* TOOLTIP */
+.tip { position:relative; display:inline-block; cursor:help; }
+.tip::after {
+  content:attr(data-tip); position:absolute; bottom:calc(100% + 6px); left:50%;
+  transform:translateX(-50%); background:#000; color:var(--ink);
+  font-size:11px; padding:6px 10px; border-radius:6px; white-space:nowrap;
+  opacity:0; pointer-events:none; transition:opacity .15s; z-index:100;
+  border:1px solid var(--border2);
+}
+.tip:hover::after { opacity:1; }
+
+/* MOBILE */
+@media(max-width:900px) {
+  header { padding:28px 20px 24px; }
+  .app { grid-template-columns:1fr; padding:20px; }
+  .right-col { position:static; }
+  .claim-body-grid { grid-template-columns:1fr; }
+  .claim-header { grid-template-columns:auto 1fr auto; }
+  .strength-display { display:none; }
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-badge">Open Source Tool · Not Legal Advice</div>
+  <h1>Claim<em>Strength</em></h1>
+  <p class="header-desc">
+    A <strong>self-assessment tool</strong> for people evaluating their legal claims without attorney access.
+    Enter your statute or law to auto-generate legal criteria, rate your evidence, and get an overall claim strength score.
+  </p>
+  <div class="disclaimer">
+    <strong>⚠ Not legal advice.</strong> This tool is for educational and organizational purposes only. It does not create an attorney-client relationship. For legal strategy, always consult a licensed attorney. Statute criteria are AI-generated summaries — verify against official sources.
+  </div>
+</header>
+
+<div class="app">
+  <!-- LEFT COLUMN -->
+  <div class="left-col">
+
+    <!-- STATUTE LOOKUP -->
+    <div class="statute-lookup">
+      <h2>Statute / Law Lookup</h2>
+      <p>Drop any statute, law, or legal doctrine below. ClaimStrength will generate the required legal elements so you know exactly what you need to prove.</p>
+      <div class="statute-input-row">
+        <input id="statuteInput" class="statute-input" placeholder="e.g. 42 U.S.C. § 1983, Title VII, ADA § 12112, FMLA 29 CFR 825, 1st Amendment…" />
+        <button class="btn-primary" id="lookupBtn" onclick="lookupStatute()">Generate Criteria</button>
+      </div>
+      <div class="criteria-output" id="criteriaOutput">
+        <span class="crit-loading">Analyzing statute…</span>
+      </div>
+      <div style="margin-top:10px; font-size:11px; color:var(--ink3);">
+        💡 <em>After generating criteria, you can click "+ Add as New Claim" to build a claim from these elements.</em>
+      </div>
+    </div>
+
+    <!-- CLAIMS -->
+    <div class="claims-toolbar">
+      <div class="section-label" style="margin:0; flex:1;">Claims Assessment</div>
+      <button class="btn-add" onclick="addClaim()">+ Add Claim</button>
+    </div>
+
+    <div id="claimsList"></div>
+
+  </div>
+
+  <!-- RIGHT COLUMN -->
+  <div class="right-col">
+
+    <!-- OVERALL SCORE -->
+    <div class="score-panel">
+      <div class="score-panel-title">Overall Claim Strength</div>
+      <div class="big-score" id="bigScore">—</div>
+      <div class="score-label" id="scoreLabel">Add claims to begin</div>
+      <div class="score-bar-wrap">
+        <div class="score-bar-track">
+          <div class="score-bar-fill" id="scoreBar" style="width:0%;background:var(--border2)"></div>
+        </div>
+      </div>
+      <div class="score-breakdown" id="scoreBreakdown"></div>
+    </div>
+
+    <!-- DEFENDANTS -->
+    <div class="defendants-panel">
+      <h3>Defendants</h3>
+      <p>Track who you're asserting claims against. Start with the municipal employer and one individual.</p>
+      <div class="defendant-list" id="defendantList"></div>
+      <button class="btn-add-def" onclick="addDefendant()">+ Add Defendant</button>
+    </div>
+
+    <!-- VERDICT SUMMARY -->
+    <div class="verdict-panel">
+      <h3>Claims Verdict</h3>
+      <div class="verdict-list" id="verdictList">
+        <div style="font-size:12px; color:var(--ink3); text-align:center; padding:12px 0;">No claims yet</div>
+      </div>
+    </div>
+
+    <!-- EXPORT -->
+    <div class="export-panel">
+      <h3>Export Assessment</h3>
+      <p>Download or print your completed assessment for records.</p>
+      <button class="btn-export" onclick="exportJSON()">⬇ Export as JSON</button>
+      <button class="btn-export" onclick="window.print()">🖨 Print / Save PDF</button>
+    </div>
+
+  </div>
+</div>
+
+<script>
+// ─── STATE ───────────────────────────────────────────────────────────────────
+let claimIdCounter = 0;
+let claims = [];
+let defendants = [];
+let lastCriteriaText = '';
+
+// ─── INIT ─────────────────────────────────────────────────────────────────────
+function init() {
+  // Default defendants
+  addDefendant('municipal', 'Municipal / Government Employer');
+  addDefendant('individual', 'Individual Defendant (e.g., Supervisor)');
+
+  // Default 3 claims
+  addClaim('Claim 1', '');
+  addClaim('Claim 2', '');
+  addClaim('Claim 3', '');
+}
+
+// ─── DEFENDANTS ──────────────────────────────────────────────────────────────
+function addDefendant(type, name) {
+  type = type || (defendants.length === 0 ? 'municipal' : 'individual');
+  name = name || '';
+  const id = 'def_' + Date.now() + Math.random();
+  defendants.push({ id, type, name });
+  renderDefendants();
+}
+
+function removeDefendant(id) {
+  defendants = defendants.filter(d => d.id !== id);
+  renderDefendants();
+}
+
+function updateDefendant(id, field, val) {
+  const d = defendants.find(x => x.id === id);
+  if (d) d[field] = val;
+}
+
+function renderDefendants() {
+  const list = document.getElementById('defendantList');
+  list.innerHTML = '';
+  defendants.forEach(d => {
+    const row = document.createElement('div');
+    row.className = 'defendant-row';
+    row.innerHTML = `
+      <span class="def-type-badge ${d.type}" title="${d.type === 'municipal' ? 'Municipal employer — punitive NOT available against entity' : 'Individual — punitive MAY be available'}">${d.type}</span>
+      <input class="def-input" placeholder="${d.type === 'municipal' ? 'Employer name…' : 'Individual name / title…'}" 
+             value="${escHtml(d.name)}" oninput="updateDefendant('${d.id}', 'name', this.value)" />
+      ${defendants.length > 1 ? `<button class="btn-def-remove" onclick="removeDefendant('${d.id}')" title="Remove">×</button>` : ''}
+    `;
+    list.appendChild(row);
+  });
+}
+
+// ─── CLAIMS ──────────────────────────────────────────────────────────────────
+function addClaim(title, statute) {
+  claimIdCounter++;
+  const id = 'claim_' + claimIdCounter;
+  const claim = {
+    id,
+    num: claimIdCounter,
+    title: title || 'New Claim',
+    statute: statute || '',
+    summary: '',
+    evidence: 3,
+    notes: '',
+    elements: [
+      { id: elId(), name: '', strength: 3, note: '' },
+      { id: elId(), name: '', strength: 3, note: '' }
+    ]
+  };
+  claims.push(claim);
+  renderClaim(claim);
+  updateScores();
+  // Auto-open latest
+  setTimeout(() => toggleClaim(id, true), 50);
+}
+
+function elId() { return 'el_' + Date.now() + Math.random().toString(36).slice(2,6); }
+
+function removeClaim(id) {
+  if (claims.length <= 1) { alert('Keep at least one claim.'); return; }
+  claims = claims.filter(c => c.id !== id);
+  const el = document.getElementById(id);
+  if (el) { el.style.opacity='0'; el.style.transform='translateX(-10px)'; el.style.transition='all .25s'; setTimeout(()=>el.remove(),260); }
+  // Re-number
+  claims.forEach((c, i) => {
+    c.num = i + 1;
+    const numEl = document.querySelector(`#${c.id} .claim-num`);
+    if (numEl) numEl.textContent = i + 1;
+  });
+  updateScores();
+}
+
+function toggleClaim(id, forceOpen) {
+  const card = document.getElementById(id);
+  if (!card) return;
+  const isOpen = card.classList.contains('active');
+  if (forceOpen === true && isOpen) return;
+  card.classList.toggle('active', forceOpen !== undefined ? forceOpen : !isOpen);
+}
+
+function renderClaim(claim) {
+  const list = document.getElementById('claimsList');
+  const card = document.createElement('div');
+  card.className = 'claim-card';
+  card.id = claim.id;
+  card.innerHTML = claimCardHTML(claim);
+  list.appendChild(card);
+  attachSliderListeners(claim.id);
+}
+
+function claimCardHTML(claim) {
+  const strengthColor = getStrengthColor(claim.evidence);
+  const barsHTML = [1,2,3,4,5].map(i =>
+    `<div class="sbar" style="background:${i <= claim.evidence ? strengthColor : 'var(--border2)'}"></div>`
+  ).join('');
+
+  return `
+    <div class="claim-header" onclick="toggleClaim('${claim.id}')">
+      <div class="claim-num">${claim.num}</div>
+      <div class="claim-title-area">
+        <div class="claim-name" id="cname_${claim.id}">${escHtml(claim.title)}</div>
+        <div class="claim-statute-tag" id="cstat_${claim.id}">${escHtml(claim.statute) || '<span style="color:var(--ink3)">No statute entered</span>'}</div>
+      </div>
+      <div class="strength-display">
+        <div class="strength-num ${getStrengthClass(claim.evidence)}" id="cstrnum_${claim.id}">${claim.evidence}/5</div>
+        <div class="strength-bars" id="cstrbars_${claim.id}">${barsHTML}</div>
+      </div>
+      <button class="btn-remove" onclick="event.stopPropagation(); removeClaim('${claim.id}')" title="Remove claim">✕</button>
+    </div>
+    <div class="claim-body">
+      <div class="claim-body-grid">
+        <div class="field-group">
+          <label class="field-label">Claim Title</label>
+          <input class="field-input" placeholder="e.g. ADA Failure to Accommodate" value="${escHtml(claim.title)}"
+                 oninput="updateClaim('${claim.id}', 'title', this.value)" />
+        </div>
+        <div class="field-group">
+          <label class="field-label">Statute / Legal Basis</label>
+          <input class="field-input" placeholder="e.g. 42 U.S.C. § 12112" value="${escHtml(claim.statute)}"
+                 oninput="updateClaim('${claim.id}', 'statute', this.value)" />
+        </div>
+      </div>
+
+      <div class="field-group" style="margin-bottom:16px">
+        <label class="field-label">Brief Summary of This Claim</label>
+        <textarea class="field-input" placeholder="Describe what happened that gives rise to this claim…"
+                  oninput="updateClaim('${claim.id}', 'summary', this.value)">${escHtml(claim.summary)}</textarea>
+      </div>
+
+      <div class="field-group" style="margin-bottom:20px">
+        <label class="field-label tip" data-tip="How strong is your overall evidence for this claim? 1=Very weak, 5=Very strong">
+          Overall Evidence Strength &nbsp;◉
+        </label>
+        <div class="slider-row">
+          <input type="range" class="evidence-slider" min="1" max="5" value="${claim.evidence}" 
+                 id="slider_${claim.id}" oninput="onMainSlider('${claim.id}', this.value)" />
+          <div class="slider-val ${getStrengthClass(claim.evidence)}" id="sliderval_${claim.id}">${claim.evidence}/5</div>
+        </div>
+        <div id="strengthtext_${claim.id}" style="font-size:11px; color:var(--ink3); margin-top:4px;">${getStrengthText(claim.evidence)}</div>
+      </div>
+
+      <div class="elements-section">
+        <div class="elements-header">
+          <div class="section-label" style="margin:0; flex:1; font-size:9px;">Required Legal Elements</div>
+          <button class="btn-add-el" style="width:auto; margin:0; padding:4px 10px;" onclick="addElement('${claim.id}')">+ Element</button>
+        </div>
+        <div class="elements-list" id="elements_${claim.id}">
+          ${claim.elements.map(e => elementRowHTML(claim.id, e)).join('')}
+        </div>
+        <button class="btn-add-el" onclick="addElement('${claim.id}')">+ Add Legal Element</button>
+      </div>
+
+      <div class="field-group" style="margin-top:16px">
+        <label class="field-label">Strategic Notes / Weaknesses / Next Steps</label>
+        <textarea class="field-input" placeholder="What evidence do you still need? What are the likely defenses? What are your strongest documents?"
+                  oninput="updateClaim('${claim.id}', 'notes', this.value)">${escHtml(claim.notes)}</textarea>
+      </div>
+    </div>
+  `;
+}
+
+function elementRowHTML(claimId, el) {
+  const sc = getStrengthClass(el.strength);
+  const bg = getStrengthBg(el.strength);
+  return `
+    <div class="element-row" id="${el.id}">
+      <input class="el-input" placeholder="Element name (e.g. Qualified Individual with Disability)…" 
+             value="${escHtml(el.name)}" oninput="updateElement('${claimId}', '${el.id}', 'name', this.value)" />
+      <input class="el-input" placeholder="Your evidence for this element…" 
+             value="${escHtml(el.note)}" oninput="updateElement('${claimId}', '${el.id}', 'note', this.value)" />
+      <div style="display:flex;align-items:center;gap:8px;">
+        <input type="range" class="el-mini-slider" min="1" max="5" value="${el.strength}"
+               oninput="onElSlider('${claimId}', '${el.id}', this)" />
+        <span class="el-strength-badge ${sc}" id="elbadge_${el.id}" style="background:${bg}">${el.strength}/5</span>
+        <button class="btn-el-remove" onclick="removeElement('${claimId}', '${el.id}')">×</button>
+      </div>
+    </div>
+  `;
+}
+
+function addElement(claimId) {
+  const claim = claims.find(c => c.id === claimId);
+  if (!claim) return;
+  const el = { id: elId(), name: '', strength: 3, note: '' };
+  claim.elements.push(el);
+  const list = document.getElementById('elements_' + claimId);
+  const div = document.createElement('div');
+  div.innerHTML = elementRowHTML(claimId, el);
+  list.appendChild(div.firstElementChild);
+}
+
+function removeElement(claimId, elId) {
+  const claim = claims.find(c => c.id === claimId);
+  if (!claim || claim.elements.length <= 1) return;
+  claim.elements = claim.elements.filter(e => e.id !== elId);
+  const el = document.getElementById(elId);
+  if (el) el.remove();
+  updateScores();
+}
+
+function updateElement(claimId, elId, field, val) {
+  const claim = claims.find(c => c.id === claimId);
+  if (!claim) return;
+  const el = claim.elements.find(e => e.id === elId);
+  if (el) { el[field] = field === 'strength' ? parseInt(val) : val; }
+  updateScores();
+}
+
+function onElSlider(claimId, elId, input) {
+  const val = parseInt(input.value);
+  updateElement(claimId, elId, 'strength', val);
+  const badge = document.getElementById('elbadge_' + elId);
+  if (badge) {
+    badge.textContent = val + '/5';
+    badge.className = 'el-strength-badge ' + getStrengthClass(val);
+    badge.style.background = getStrengthBg(val);
+  }
+  // Also nudge the main slider to reflect average
+  autoUpdateMainSlider(claimId);
+}
+
+function autoUpdateMainSlider(claimId) {
+  const claim = claims.find(c => c.id === claimId);
+  if (!claim || !claim.elements.length) return;
+  const avg = Math.round(claim.elements.reduce((s, e) => s + e.strength, 0) / claim.elements.length);
+  claim.evidence = avg;
+  const slider = document.getElementById('slider_' + claimId);
+  if (slider) slider.value = avg;
+  refreshMainSliderDisplay(claimId, avg);
+}
+
+function onMainSlider(claimId, val) {
+  val = parseInt(val);
+  updateClaim(claimId, 'evidence', val);
+  refreshMainSliderDisplay(claimId, val);
+}
+
+function refreshMainSliderDisplay(claimId, val) {
+  const valEl = document.getElementById('sliderval_' + claimId);
+  const textEl = document.getElementById('strengthtext_' + claimId);
+  const numEl = document.getElementById('cstrnum_' + claimId);
+  const barsEl = document.getElementById('cstrbars_' + claimId);
+
+  const color = getStrengthColor(val);
+  const cls = getStrengthClass(val);
+
+  if (valEl) { valEl.textContent = val + '/5'; valEl.className = 'slider-val ' + cls; }
+  if (textEl) textEl.textContent = getStrengthText(val);
+  if (numEl) { numEl.textContent = val + '/5'; numEl.className = 'strength-num ' + cls; }
+  if (barsEl) {
+    barsEl.innerHTML = [1,2,3,4,5].map(i =>
+      `<div class="sbar" style="background:${i <= val ? color : 'var(--border2)'}"></div>`
+    ).join('');
+  }
+
+  // Sync slider track color
+  const slider = document.getElementById('slider_' + claimId);
+  if (slider) {
+    const pct = ((val - 1) / 4) * 100;
+    slider.style.background = `linear-gradient(to right, ${color} ${pct}%, var(--border2) ${pct}%)`;
+  }
+  updateScores();
+}
+
+function attachSliderListeners(claimId) {
+  // Initial render of slider colors
+  const claim = claims.find(c => c.id === claimId);
+  if (claim) refreshMainSliderDisplay(claimId, claim.evidence);
+}
+
+function updateClaim(id, field, val) {
+  const claim = claims.find(c => c.id === id);
+  if (!claim) return;
+  claim[field] = field === 'evidence' ? parseInt(val) : val;
+  // Update header display
+  if (field === 'title') {
+    const el = document.getElementById('cname_' + id);
+    if (el) el.textContent = val;
+  }
+  if (field === 'statute') {
+    const el = document.getElementById('cstat_' + id);
+    if (el) el.innerHTML = val ? escHtml(val) : '<span style="color:var(--ink3)">No statute entered</span>';
+  }
+  updateScores();
+}
+
+// ─── SCORES ──────────────────────────────────────────────────────────────────
+function updateScores() {
+  if (!claims.length) {
+    document.getElementById('bigScore').textContent = '—';
+    document.getElementById('scoreLabel').textContent = 'Add claims to begin';
+    document.getElementById('scoreBar').style.width = '0%';
+    document.getElementById('scoreBreakdown').innerHTML = '';
+    document.getElementById('verdictList').innerHTML = '<div style="font-size:12px; color:var(--ink3); text-align:center; padding:12px 0;">No claims yet</div>';
+    return;
+  }
+  const avg = (claims.reduce((s, c) => s + c.evidence, 0) / claims.length);
+  const pct = ((avg - 1) / 4) * 100;
+  const bigScore = document.getElementById('bigScore');
+  const color = getStrengthColor(Math.round(avg));
+  bigScore.textContent = avg.toFixed(1);
+  bigScore.style.color = color;
+  document.getElementById('scoreLabel').textContent = getStrengthText(Math.round(avg));
+  const bar = document.getElementById('scoreBar');
+  bar.style.width = pct + '%';
+  bar.style.background = color;
+
+  // Breakdown
+  const breakdown = document.getElementById('scoreBreakdown');
+  breakdown.innerHTML = claims.map(c => `
+    <div class="score-row">
+      <span class="score-row-label">${escHtml(c.title || 'Claim ' + c.num)}</span>
+      <span class="score-row-val ${getStrengthClass(c.evidence)}">${c.evidence}/5</span>
+    </div>
+  `).join('');
+
+  // Verdict
+  const verdictList = document.getElementById('verdictList');
+  verdictList.innerHTML = claims.map(c => {
+    const col = getStrengthColor(c.evidence);
+    return `
+      <div class="verdict-item" style="border-left-color:${col}">
+        <span class="verdict-item-name">${escHtml(c.title || 'Claim ' + c.num)}</span>
+        <span class="verdict-strength" style="color:${col}">${c.evidence}/5 — ${getStrengthText(c.evidence)}</span>
+      </div>
+    `;
+  }).join('');
+}
+
+// ─── STATUTE LOOKUP ───────────────────────────────────────────────────────────
+async function lookupStatute() {
+  const input = document.getElementById('statuteInput').value.trim();
+  if (!input) { alert('Please enter a statute or law.'); return; }
+
+  const output = document.getElementById('criteriaOutput');
+  const btn = document.getElementById('lookupBtn');
+  output.className = 'criteria-output visible';
+  output.innerHTML = '<span class="crit-loading">⟳ Analyzing statute and generating required elements…</span>';
+  btn.disabled = true;
+  btn.textContent = 'Analyzing…';
+
+  try {
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method:'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 1000,
+        system: `You are a legal research assistant. When given a statute, law, or legal doctrine, you output ONLY a JSON object (no markdown, no backticks, no preamble) with this exact shape:
+{
+  "name": "Short friendly name of the statute",
+  "description": "One sentence explaining what this law protects or prohibits",
+  "elements": [
+    { "num": 1, "element": "Element name (concise)", "what_to_prove": "Plain-English explanation of what the plaintiff must show for this element" },
+    ...
+  ],
+  "tip": "One practical tip for a self-represented person assessing this claim"
+}
+Include 3-6 elements. Use plain English — no law school jargon. Be accurate but accessible. Output ONLY valid JSON.`,
+        messages: [{ role:'user', content: `Statute / law: ${input}` }]
+      })
+    });
+
+    const data = await res.json();
+    const text = data.content?.map(b => b.text || '').join('') || '';
+
+    let parsed;
+    try {
+      const clean = text.replace(/```json|```/g,'').trim();
+      parsed = JSON.parse(clean);
+    } catch(e) {
+      throw new Error('Could not parse response. Try a more specific statute.');
+    }
+
+    lastCriteriaText = parsed;
+    renderCriteria(parsed, input);
+
+  } catch(err) {
+    output.innerHTML = `<span style="color:var(--red)">⚠ ${escHtml(err.message)}</span>`;
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'Generate Criteria';
+  }
+}
+
+function renderCriteria(data, rawInput) {
+  const output = document.getElementById('criteriaOutput');
+  output.innerHTML = `
+    <div style="margin-bottom:12px;">
+      <div style="font-size:14px;font-weight:600;margin-bottom:4px;">${escHtml(data.name)}</div>
+      <div style="font-size:12px;color:var(--ink2);margin-bottom:10px;">${escHtml(data.description)}</div>
+    </div>
+    ${data.elements.map(e => `
+      <div class="criteria-item">
+        <span class="crit-num">${e.num}</span>
+        <div>
+          <div class="crit-text" style="font-weight:600;">${escHtml(e.element)}</div>
+          <div class="crit-text" style="color:var(--ink2);font-size:11px;margin-top:2px;">${escHtml(e.what_to_prove)}</div>
+        </div>
+      </div>
+    `).join('')}
+    ${data.tip ? `
+      <div style="margin-top:12px;padding:10px 12px;background:var(--accent-dim);border-radius:6px;font-size:11px;color:var(--ink2);">
+        <strong style="color:var(--accent);">💡 Tip:</strong> ${escHtml(data.tip)}
+      </div>
+    ` : ''}
+    <div style="margin-top:12px;text-align:right;">
+      <button class="btn-primary" style="font-size:11px;padding:7px 14px;" onclick="addClaimFromCriteria()">+ Add as New Claim</button>
+    </div>
+  `;
+}
+
+function addClaimFromCriteria() {
+  if (!lastCriteriaText) return;
+  const d = lastCriteriaText;
+  const rawInput = document.getElementById('statuteInput').value.trim();
+  claimIdCounter++;
+  const id = 'claim_' + claimIdCounter;
+  const claim = {
+    id,
+    num: claimIdCounter,
+    title: d.name,
+    statute: rawInput,
+    summary: d.description,
+    evidence: 3,
+    notes: '',
+    elements: d.elements.map(e => ({
+      id: elId(),
+      name: e.element,
+      strength: 3,
+      note: e.what_to_prove
+    }))
+  };
+  claims.push(claim);
+  renderClaim(claim);
+  updateScores();
+  // Update claim numbers
+  claims.forEach((c, i) => {
+    c.num = i + 1;
+    const numEl = document.querySelector(`#${c.id} .claim-num`);
+    if (numEl) numEl.textContent = i + 1;
+  });
+  setTimeout(() => toggleClaim(id, true), 50);
+  document.getElementById('claimsList').scrollIntoView({ behavior:'smooth', block:'end' });
+}
+
+// ─── EXPORT ───────────────────────────────────────────────────────────────────
+function exportJSON() {
+  const payload = {
+    exported: new Date().toISOString(),
+    tool: 'ClaimStrength v1.0',
+    disclaimer: 'Not legal advice. For educational purposes only.',
+    defendants: defendants.map(d => ({ type: d.type, name: d.name })),
+    claims: claims.map(c => ({
+      title: c.title,
+      statute: c.statute,
+      summary: c.summary,
+      evidenceStrength: c.evidence,
+      strengthLabel: getStrengthText(c.evidence),
+      notes: c.notes,
+      elements: c.elements.map(e => ({ element: e.name, evidence: e.note, strength: e.strength }))
+    })),
+    overallStrength: claims.length ? (claims.reduce((s,c)=>s+c.evidence,0)/claims.length).toFixed(2) : 0
+  };
+  const blob = new Blob([JSON.stringify(payload, null, 2)], { type:'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'claimstrength-assessment.json';
+  a.click();
+}
+
+// ─── HELPERS ──────────────────────────────────────────────────────────────────
+function getStrengthColor(v) {
+  const map = { 1:'var(--red)', 2:'#f77c54', 3:'var(--amber)', 4:'#a3e63a', 5:'var(--green)' };
+  return map[v] || 'var(--ink3)';
+}
+function getStrengthClass(v) {
+  return 'str-' + Math.min(5, Math.max(1, v));
+}
+function getStrengthBg(v) {
+  const map = { 1:'rgba(247,84,106,0.12)', 2:'rgba(247,124,84,0.12)', 3:'rgba(245,166,35,0.12)', 4:'rgba(163,230,58,0.1)', 5:'rgba(62,207,142,0.1)' };
+  return map[v] || 'transparent';
+}
+function getStrengthText(v) {
+  const map = { 1:'Very Weak — Significant gaps', 2:'Weak — Missing key evidence', 3:'Moderate — Some evidence present', 4:'Strong — Well-supported', 5:'Very Strong — Compelling evidence' };
+  return map[v] || '';
+}
+function escHtml(str) {
+  if (!str) return '';
+  return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+}
+
+// ─── START ────────────────────────────────────────────────────────────────────
+init();
+</script>
+</body>
+</html>
